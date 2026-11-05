@@ -1,0 +1,57 @@
+{
+  "name": "bifrost",
+  "version": "0.1.0",
+  "description": "BIFROST - Rainbow bridge for Zashboard, OpenClash and mihomo",
+  "author": "BIFROST Project",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dist": "node scripts/build.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "selftest": "node scripts/selftest.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "shot": "node scripts/screenshot.mjs",
+    "fetch:dashboard": "node scripts/fetch-dashboard.mjs",
+    "fetch:core": "node scripts/fetch-core.mjs",
+    "check:publish": "node scripts/check-publish.mjs"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.bifrost.desktop",
+    "productName": "BIFROST",
+    "copyright": "BIFROST Project",
+    "directories": {
+      "output": "dist-out"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "resources/dashboard", "to": "dashboard", "filter": ["**/*"] },
+      { "from": "resources/core", "to": "core", "filter": ["**/*"] },
+      { "from": "resources/config", "to": "config", "filter": ["**/*"] },
+      { "from": "resources/icons", "to": "icons", "filter": ["**/*"] }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "resources/icons/bifrost.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "resources/icons/bifrost.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "resources/icons/bifrost.png"
+    }
+  }
+}

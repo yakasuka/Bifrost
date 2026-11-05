@@ -1,0 +1,25 @@
+# BIFROST · 内置内核默认配置（最小可用模板）
+# 想用你自己的 Ratatoskr 配置：设置 → 内核配置 → 选择 yaml 文件。
+# BIFROST 不会修改原文件，只会在同目录生成 bifrost-runtime.yaml。
+
+mixed-port: 7897
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+unified-delay: true
+geodata-mode: true
+geo-auto-update: true
+find-process-mode: 'off'
+
+profile:
+  store-selected: true
+
+proxy-groups:
+  - name: 🚀 节点选择
+    type: select
+    proxies:
+      - DIRECT
+
+rules:
+  - MATCH,DIRECT

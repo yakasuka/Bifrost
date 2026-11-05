@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src http: https: ws: wss:; frame-src http: https: blob: data:;">
+  <title>BIFROST</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="viewHome">
+  <div class="rainbow-edge" aria-hidden="true"></div>
+
+  <header class="titlebar">
+    <div class="tb-brand">
+      <span class="spinner spinner-brand" aria-hidden="true"></span>
+      <span class="brand-text"><b>BIFRÖST</b><small>彩虹桥网关</small></span>
+    </div>
+
+    <div class="tb-right">
+      <span class="state-pill" id="statePill" title="尚未连接">
+        <i class="dot" id="tbDot"></i><span id="tbState">未连接</span>
+      </span>
+
+      <div class="tb-tools work-only" id="workTools">
+        <button class="icon-btn" id="backBtn" title="返回连接方式" aria-label="返回">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></svg>
+        </button>
+        <button class="icon-btn" id="reloadBtn" title="刷新面板" aria-label="刷新">
+          <svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
+        </button>
+        <button class="icon-btn" id="widthBtn" title="切换窗口宽度" aria-label="切换窗口宽度">
+          <svg viewBox="0 0 24 24"><path d="M8.5 4H4v4.5M15.5 4H20v4.5M8.5 20H4v-4.5M15.5 20H20v-4.5"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+        </button>
+      </div>
+
+      <div class="tb-window">
+        <button class="icon-btn" id="pinBtn" title="窗口置顶" aria-label="置顶">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>
+        </button>
+        <button class="icon-btn" id="minBtn" title="最小化" aria-label="最小化">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn close" id="closeBtn" title="关闭" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="screen">
+    <!-- ============ HOME ============ -->
+    <section class="view active" id="viewHome">
+      <div class="hero">
+        <div class="hero-aurora" aria-hidden="true"></div>
+        <svg class="hero-arc" viewBox="0 0 360 170" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="rainbowArc" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#5ac8fa"/><stop offset=".28" stop-color="#7b8cff"/>
+              <stop offset=".52" stop-color="#c784ff"/><stop offset=".76" stop-color="#ff8ab7"/>
+              <stop offset="1" stop-color="#ffc371"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="url(#rainbowArc)" stroke-linecap="round">
+            <path d="M20 160 A160 160 0 0 1 340 160" stroke-width="9" opacity=".92"/>
+            <path d="M44 160 A136 136 0 0 1 316 160" stroke-width="7" opacity=".62"/>
+            <path d="M68 160 A112 112 0 0 1 292 160" stroke-width="5" opacity=".42"/>
+            <path d="M92 160 A88 88 0 0 1 268 160" stroke-width="3" opacity=".26"/>
+          </g>
+          <path class="arc-light" d="M20 160 A160 160 0 0 1 340 160" fill="none" stroke="#fff"
+                stroke-width="9" stroke-linecap="round" stroke-dasharray="38 480" opacity=".9"/>
+        </svg>
+        <div class="hero-copy">
+          <span class="eyebrow">BIFRÖST · A BRIDGE TO YOUR NETWORK</span>
+          <h1>把你的网络，<br>带到眼前。</h1>
+          <p>内置 Zashboard 面板，连接 OpenClash、Clash Verge 或本机 mihomo。</p>
+        </div>
+        <span class="hero-chip"><span class="spinner spinner-chip" aria-hidden="true"></span>BIFRÖST 0.1</span>
+      </div>
+
+      <div class="modes">
+        <div class="section-label"><span>连接方式</span><span>3 种</span></div>
+        <div class="mode-list" id="homeModeList">
+        <button class="mode-row" data-mode="panel">
+          <span class="row-icon blue"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9h17M8 6.5h.01M11 6.5h.01"/></svg></span>
+          <span class="row-body"><b>自身面板</b><small>内置 Zashboard · 接管任意控制器</small></span>
+          <span class="chevron">›</span>
+        </button>
+        <button class="mode-row" data-mode="core">
+          <span class="row-icon violet"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.5 7.5 12 12l7.5-4.5M4.5 16.5 12 12l7.5 4.5"/></svg></span>
+          <span class="row-body"><b>内置内核</b><small>mihomo + Ratatoskr · 完整 Clash 客户端</small></span>
+          <span class="chevron">›</span>
+        </button>
+        <button class="mode-row" data-mode="remote">
+          <span class="row-icon mint"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M10 5h9v9"/></svg></span>
+          <span class="row-body"><b>外部面板</b><small>直接嵌入已运行的 WebUI</small></span>
+          <span class="chevron">›</span>
+        </button>
+        </div>
+      </div>
+
+      <div class="home-bottom">
+        <div class="launch-glow">
+          <button class="button primary" id="startBtn"><span>开始连接</span><span class="arrow">→</span></button>
+        </div>
+        <div class="asset-strip" id="assetStrip"><span class="asset">面板检测中…</span><span class="asset">内核检测中…</span></div>
+        <div class="series-note">YGGDRASIL &nbsp;·&nbsp; RATATOSKR &nbsp;·&nbsp; BIFRÖST</div>
+      </div>
+    </section>
+
+    <!-- ============ SETUP ============ -->
+    <section class="view" id="viewSetup">
+      <div class="page-head">
+        <button class="icon-btn round" id="backHome" title="返回首页" aria-label="返回首页">
+          <svg viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></svg>
+        </button>
+        <div><span class="eyebrow">ESTABLISH A CONNECTION</span><h1>连接方式</h1></div>
+      </div>
+
+      <div class="seg" id="modeSeg">
+        <button class="active" data-mode="panel">自身面板</button>
+        <button data-mode="core">内置内核</button>
+        <button data-mode="remote">外部面板</button>
+      </div>
+
+      <div class="card form-area">
+        <div class="form" data-form="panel">
+          <label for="controllerInput">控制器地址 <small>external-controller</small></label>
+          <div class="input"><input id="controllerInput" spellcheck="false" placeholder="http://127.0.0.1:9090"></div>
+          <label for="secretInput">访问密钥 <small>可留空 · 仅保存在本机加密区</small></label>
+          <div class="input"><input id="secretInput" type="password" spellcheck="false" placeholder="留空沿用已保存的密钥"></div>
+          <button class="text-button" id="probeBtn">检测控制器连通性 →</button>
+          <div class="form-note" id="probeNote"></div>
+        </div>
+
+        <div class="form hidden" data-form="core">
+          <div class="notice"><span>⌁</span><p>将使用 <b id="coreConfigLabel">内置默认配置</b> 启动 mihomo，并在用户数据目录生成私有控制器端口。原 Ratatoskr 配置不会被修改。</p></div>
+          <button class="text-button" id="pickConfigBtn">选择 Ratatoskr / mihomo 配置文件 →</button>
+          <button class="text-button subtle" id="resetConfigBtn">恢复默认配置</button>
+          <div class="form-note" id="coreNote"></div>
+        </div>
+
+        <div class="form hidden" data-form="remote">
+          <label for="remoteInput">WebUI 完整地址</label>
+          <div class="input"><input id="remoteInput" spellcheck="false" placeholder="http://127.0.0.1:9090/ui/zashboard/"></div>
+          <div class="notice"><span>↗</span><p>OpenClash 常见路径：<code>/ui/zashboard/</code>、<code>/ui/metacubexd/</code>。需要鉴权时可在设置里填写密钥，请求头会自动注入。</p></div>
+        </div>
+      </div>
+
+      <button class="button primary wide" id="connectBtn"><span>建立连接</span><span class="arrow">→</span></button>
+      <div class="error" id="connectError" role="status"></div>
+    </section>
+
+    <!-- ============ WORKSPACE ============ -->
+    <section class="view workspace" id="viewWork">
+      <div class="frame-wrap">
+        <div class="frame-loading" id="frameLoading"><div class="spinner"></div><span>正在穿越彩虹桥…</span></div>
+        <webview id="panelView" src="about:blank" partition="persist:bifrost-panel" allowpopups></webview>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ SETTINGS SHEET ============ -->
+  <div class="drawer-mask hidden" id="drawerMask"></div>
+  <aside class="drawer" id="settingsDrawer">
+    <div class="drawer-head">
+      <div><span class="eyebrow">PREFERENCES</span><h2>设置</h2></div>
+      <button class="icon-btn round" id="closeDrawer" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg>
+      </button>
+    </div>
+
+    <div class="group">
+      <div class="group-title">外观</div>
+      <label class="field-label">主题</label>
+      <div class="seg small" id="themeSeg">
+        <button class="active" data-theme="light">浅色</button>
+        <button data-theme="dark">深色</button>
+      </div>
+      <label class="field-label">窗口尺寸</label>
+      <div class="seg small" id="sizeSeg">
+        <button class="active" data-w="424" data-h="916">手机</button>
+        <button data-w="560" data-h="916">平板</button>
+        <button data-w="1100" data-h="760">桌面</button>
+      </div>
+      <label class="switch"><span>窗口置顶</span><input type="checkbox" id="onTopSwitch"><i></i></label>
+      <label class="switch"><span>关闭时最小化到托盘</span><input type="checkbox" id="trayMinimizeSwitch"><i></i></label>
+      <div class="hint">托盘图标右键可显示/隐藏窗口、连接或断开、重载面板、切换窗口尺寸与退出。最小化后内核仍在后台运行。</div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">连接</div>
+      <div class="res-row"><span>当前目标</span><b id="currentController" class="mono">尚未连接</b></div>
+      <div class="res-row"><span>连接类型</span><b id="currentKind">—</b></div>
+      <label class="field-label" for="drawerSecret">外部面板鉴权密钥</label>
+      <div class="input"><input id="drawerSecret" type="password" placeholder="留空表示不修改"></div>
+      <div class="button-row"><button class="button secondary compact" id="saveSecretBtn">保存密钥</button></div>
+      <div class="hint" id="secretState"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">资源状态</div>
+      <div class="res-row"><span>Zashboard 面板</span><b id="resDashboard">—</b></div>
+      <div class="res-row"><span>mihomo 内核</span><b id="resCore">—</b></div>
+      <div class="res-row"><span>内核版本</span><b id="resCoreVer">—</b></div>
+      <div class="res-row"><span>系统托盘</span><b id="resTray">—</b></div>
+      <div class="button-row">
+        <button class="button secondary compact" id="openConfigBtn">配置目录</button>
+        <button class="button secondary compact" id="openDataBtn">数据目录</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">系列工具</div>
+      <div class="series"><span><b>Yggdrasil</b> 订阅中枢</span><span><b>Ratatoskr</b> 核心配置</span><span><b>Bifröst</b> 桌面网关</span></div>
+      <div class="hint">密钥与窗口偏好保存在本机用户数据目录，面板静态资源与内核均可离线运行。</div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">内核日志</div>
+      <pre class="logs" id="coreLogs">等待内核启动…</pre>
+    </div>
+
+    <button class="text-button subtle" id="disconnectBtn">断开连接并返回</button>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>

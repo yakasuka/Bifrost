@@ -1,0 +1,61 @@
+# BIFROST — 只提交源码与可重建的小资源。
+# 构建产物、第三方二进制、本机运行态和用户数据一律不入库。
+# 详见 README「仓库内容与隐私」。
+
+# ---- dependencies ----
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# ---- build output / installers / temp packaging dirs ----
+dist-out/
+release/
+build/
+out/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.blockmap
+builder-debug.yml
+
+# ---- third-party binaries & downloaded dashboard assets ----
+# Recreate locally with: npm run fetch:dashboard / npm run fetch:core
+resources/core/*
+!resources/core/.gitkeep
+resources/dashboard/*
+!resources/dashboard/.gitkeep
+
+# ---- local runtime state: user configs, generated configs, caches, userData ----
+resources/config/user-*.yaml
+resources/config/*-runtime.yaml
+resources/config/*.db
+core-home/
+settings.json
+*.log
+
+# ---- secrets & credentials ----
+# Real secrets live in the OS keychain via safeStorage, never in the repo.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*
+*secrets*.json
+
+# ---- generated previews (can contain local controller addresses) ----
+preview-*.png
+ring-frame-*.png
+icon-preview.png
+
+# ---- editor / OS / agent workspace (local paths, preferences, work logs) ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.workbuddy/
