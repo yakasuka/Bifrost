@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, session, shell, dialog, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, session, shell, dialog, nativeImage, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -9,11 +9,26 @@ const { settings } = require('./store');
 const { PanelServer } = require('./panel-server');
 const { CoreManager, probe } = require('./core-manager');
 const { BifrostTray } = require('./tray');
+const { startDevWatcher } = require('./dev-watcher');
 
 // The title bar needs this much room before the brand and the window controls
 // start squeezing each other. Saved sizes below it are clamped on startup.
 const MIN_WIDTH = 420;
 const MIN_HEIGHT = 700;
+
+// E2E runs its own isolated instance. Keep its window hidden so it never
+// steals focus or shows a second taskbar icon next to the live dev window.
+const e2eMode = process.env.BIFROST_E2E === '1';
+
+// Windows groups taskbar buttons and picks the taskbar icon by AppUserModelID.
+// Without an explicit ID, the process falls back to electron.exe's default
+// icon in dev / unpacked runs even though the BrowserWindow icon is custom.
+// Windows also uses this ID verbatim as the notification's app name, so keep it
+// human-friendly. Must be set before the window is created; identical in dev
+// and packaged.
+if (process.platform === 'win32') {
+  app.setAppUserModelId('BIFROST');
+}
 
 let mainWindow = null;
 let tray = null;
@@ -46,7 +61,8 @@ function createWindow() {
     minHeight: MIN_HEIGHT,
     frame: false,
     resizable: true,
-    backgroundColor: saved.theme === 'dark' ? '#111113' : '#f5f5f7',
+    backgroundColor: (saved.theme === 'auto' ? nativeTheme.shouldUseDarkColors : saved.theme === 'dark')
+      ? '#111113' : '#f5f5f7',
     title: 'BIFROST',
     icon,
     alwaysOnTop: saved.window.alwaysOnTop,
@@ -62,7 +78,17 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(dirs.renderer, 'index.html'));
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  if (!e2eMode) {
+    mainWindow.once('ready-to-show', () => mainWindow.show());
+    // Safety net: on slow/cold starts `ready-to-show` can be missed, leaving
+    // the app alive in the tray with no visible window at all.
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+        log('[window] ready-to-show 未触发，强制显示窗口');
+        mainWindow.show();
+      }
+    }, 3000);
+  }
   mainWindow.on('closed', () => { mainWindow = null; });
   // With the tray enabled, closing the window only hides it: the panel and
   // the mihomo core keep running in the background. "Exit" in the tray menu
@@ -278,6 +304,11 @@ function registerIpc() {
     return true;
   });
 
+  ipcMain.handle('window:show', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+    else { mainWindow.show(); mainWindow.focus(); }
+    return true;
+  });
   ipcMain.handle('window:minimize', () => mainWindow?.minimize());
   ipcMain.handle('window:close', () => mainWindow?.close());
   ipcMain.handle('window:maximize', () => {
@@ -296,6 +327,7 @@ app.whenReady().then(() => {
   ensureDir(dirs.userData);
   registerIpc();
   createWindow();
+  startDevWatcher(() => mainWindow, dirs.renderer);
   tray = new BifrostTray({
     iconDir: path.join(dirs.resourceRoot, 'icons'),
     getWindow: () => mainWindow,
@@ -303,7 +335,6 @@ app.whenReady().then(() => {
     store: settings,
     getStatus: trayStatus,
     dispatch: sendTrayCommand,
-    onResize: resizeWindow,
     openPath: (target) => shell.openPath(target),
     onQuit: () => { isQuitting = true; app.quit(); },
   });

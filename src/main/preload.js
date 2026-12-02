@@ -7,7 +7,7 @@ const CHANNELS = new Set([
   'session:start', 'session:stop', 'session:status',
   'core:stop', 'core:version',
   'app:pickConfig', 'app:openPath', 'app:openExternal',
-  'window:minimize', 'window:close', 'window:maximize',
+  'window:show', 'window:minimize', 'window:close', 'window:maximize',
   'window:alwaysOnTop', 'window:size',
   'tray:info', 'app:quit',
 ]);

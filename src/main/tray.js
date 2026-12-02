@@ -9,12 +9,6 @@ const { Tray, Menu, app, nativeImage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SIZES = [
-  { label: '手机 · 424 × 916', width: 424, height: 916 },
-  { label: '平板 · 560 × 916', width: 560, height: 916 },
-  { label: '桌面 · 1100 × 760', width: 1100, height: 760 },
-];
-
 function loadIcon(dir, name) {
   const file = path.join(dir, name + '.png');
   if (!fs.existsSync(file)) return null;
@@ -89,7 +83,7 @@ class BifrostTray {
   template(st) {
     const win = this.opts.getWindow?.();
     const visible = Boolean(win && win.isVisible());
-    const cfg = this.opts.store?.get() || { window: {} };
+    const cfg = this.opts.store?.get() || {};
     const shrink = (v, n = 32) => String(v || '').length > n
       ? String(v).slice(0, n - 1) + '…' : String(v || '');
 
@@ -105,16 +99,6 @@ class BifrostTray {
         click: () => this.opts.dispatch?.(st.connected ? 'disconnect' : 'connect'),
       },
       { label: '重新载入面板', enabled: Boolean(st.connected), click: () => this.opts.dispatch?.('reload') },
-      { type: 'separator' },
-      {
-        label: '窗口尺寸',
-        submenu: SIZES.map((s) => ({
-          label: s.label,
-          type: 'radio',
-          checked: (cfg.window?.width || 424) === s.width,
-          click: () => this.opts.onResize?.(s.width, s.height),
-        })),
-      },
       { type: 'separator' },
       {
         label: '关闭窗口时最小化到托盘',
@@ -160,7 +144,12 @@ class BifrostTray {
     if (typeof this.tray?.displayBalloon !== 'function') return;
     this.balloonShown = true;
     try {
+      // displayBalloon otherwise reuses the 16px tray image, which looks blurry
+      // when Windows scales it into the notification. Feed it the full-res icon.
+      const iconPath = path.join(this.opts.iconDir || '', 'bifrost.png');
+      const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : undefined;
       this.tray.displayBalloon({
+        icon,
         title: 'BIFROST 已在后台运行',
         content: '面板与内核仍在工作。右键托盘图标可重新打开窗口或退出程序。',
       });

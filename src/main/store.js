@@ -10,7 +10,7 @@ const DEFAULTS = {
   remoteUrl: 'http://127.0.0.1:9090/ui/zashboard/',
   coreConfig: '',                                 // optional: user's Ratatoskr yaml
   coreAutoStart: true,
-  theme: 'light',                                  // 'light' | 'dark'
+  theme: 'auto',                                   // 'auto' | 'light' | 'dark'
   trayMinimize: true,                              // closing the window hides it to the tray
   window: { width: 424, height: 916, alwaysOnTop: false },
 };

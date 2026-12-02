@@ -11,7 +11,6 @@ const state = {
   session: null,
   logs: [],
   loadTimer: null,
-  wide: false,
 };
 
 function show(view) {
@@ -22,14 +21,33 @@ function show(view) {
 function setState(text, kind = '') {
   $('#tbState').textContent = text;
   $('#tbDot').className = 'dot' + (kind ? ' ' + kind : '');
+  $('#homeState').textContent = text;
+  $('#homeLed').className = 'status-led' + (kind === 'live' ? ' live' : kind === 'warn' ? ' warn' : '');
 }
 
-function applyTheme(theme, persist = false) {
-  const value = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = value;
-  $$('#themeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.theme === value));
-  state.settings.theme = value;
-  if (persist) api('settings:set', { theme: value });
+// An explicit choice wins, otherwise follow the OS colour scheme.
+const systemLight = matchMedia('(prefers-color-scheme: light)');
+function resolveTheme(pref) {
+  if (pref === 'light' || pref === 'dark') return pref;
+  return systemLight.matches ? 'light' : 'dark';
+}
+
+function applyTheme(pref, persist = false, options = {}) {
+  const value = resolveTheme(pref);
+  const change = () => {
+    document.documentElement.dataset.theme = value;
+    $$('#themeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.theme === pref));
+    const next = value === 'light' ? '浅色' : '深色';
+    $('#themeToggle').title = '切换到' + next + '模式';
+    $('#themeToggle').setAttribute('aria-label', '切换到' + next + '模式');
+    state.settings.theme = pref;
+  };
+  if (options.animate && window.BIFROST_THEME_TRANSITION) {
+    window.BIFROST_THEME_TRANSITION.reveal(change, options.origin);
+  } else {
+    change();
+  }
+  if (persist) api('settings:set', { theme: pref });
 }
 
 function log(line) {
@@ -39,20 +57,51 @@ function log(line) {
   $('#coreLogs').scrollTop = $('#coreLogs').scrollHeight;
 }
 
+/** Specular highlight on the glass surfaces. Painted ONCE on pointerover —
+ *  not on every pointermove — so hovering never starts a repaint loop that
+ *  reads as a flicker under Electron. Colour/shadow still animate smoothly. */
+function bindGlass() {
+  const surfaces = '.glass, .mode-row, .group, .notice';
+  let current = null;
+  const paint = (el, x, y) => {
+    if (!el || !el.isConnected) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    el.style.setProperty('--glass-x', Math.max(0, Math.min(1, (x - r.left) / r.width)).toFixed(4));
+    el.style.setProperty('--glass-y', Math.max(0, Math.min(1, (y - r.top) / r.height)).toFixed(4));
+  };
+  document.addEventListener('pointerover', (e) => {
+    const target = e.target instanceof Element ? e.target.closest(surfaces) : null;
+    if (target === current) return;
+    if (current) current.style.setProperty('--glass-lit', '0');
+    current = target;
+    if (current) {
+      paint(current, e.clientX, e.clientY);
+      current.style.setProperty('--glass-lit', '1');
+    }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => {
+    if (current) current.style.setProperty('--glass-lit', '0');
+    current = null;
+  });
+}
+
 async function refreshAssets() {
   const assets = await api('assets:status');
   state.assets = assets;
   const ver = await api('core:version');
   const strip = $('#assetStrip');
   strip.innerHTML = '';
-  const add = (label, ready) => {
+  const add = (icon, label, ready) => {
     const el = document.createElement('span');
     el.className = 'asset ' + (ready ? 'ready' : 'missing');
-    el.textContent = (ready ? '✓ ' : '! ') + label;
+    el.innerHTML = '<span data-icon="' + icon + '"></span>';
+    el.append(document.createTextNode(label));
     strip.appendChild(el);
   };
-  add('Zashboard 面板', assets.dashboard);
-  add('mihomo 内核', assets.core);
+  add('dashboard', 'Zashboard 面板', assets.dashboard);
+  add('core', 'mihomo 内核', assets.core);
+  window.BIFROST_ICONS.paint(strip);
   $('#resDashboard').textContent = assets.dashboard ? '已内置' : '未安装';
   $('#resDashboard').className = assets.dashboard ? 'ok' : 'bad';
   $('#resCore').textContent = assets.core ? '已内置' : '未安装';
@@ -67,7 +116,7 @@ async function refreshAssets() {
 function syncForm() {
   $$('#modeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
   $$('.form').forEach((f) => f.classList.toggle('hidden', f.dataset.form !== state.mode));
-  $('#connectBtn span:first-child').textContent =
+  $('#connectLabel').textContent =
     state.mode === 'core' ? '启动内核并连接' : state.mode === 'remote' ? '打开面板' : '建立连接';
   $('#connectError').textContent = '';
 }
@@ -78,7 +127,7 @@ function openDrawer(open) {
   if (open) $('#trayMinimizeSwitch').checked = state.settings.trayMinimize !== false;
 }
 
-/** Commands sent from the tray menu. Reuse the existing UI actions so the
+/** Commands sent from the tray menu reuse the existing UI actions so the
  *  window, the tray status and the session always stay in sync. */
 async function handleTrayCommand(cmd) {
   if (cmd === 'connect') {
@@ -98,9 +147,7 @@ async function handleTrayCommand(cmd) {
     state.settings = s;
     $('#trayMinimizeSwitch').checked = s.trayMinimize !== false;
     $('#onTopSwitch').checked = Boolean(s.window.alwaysOnTop);
-    applyTheme(s.theme || 'light');
-    $$('#sizeSeg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.w) === s.window.width));
-    state.wide = s.window.width >= 1100;
+    applyTheme(s.theme || 'auto');
   }
 }
 
@@ -113,6 +160,7 @@ function updateConnectionInfo(result) {
   $('#currentController').title = target || '';
   $('#currentKind').textContent = target ? kind : '—';
   $('#statePill').title = target ? `${kind} · ${target}` : '尚未连接';
+  if (target) $('#homeTarget').textContent = target;
 }
 
 function beginLoading() {
@@ -168,13 +216,14 @@ async function goBack() {
   state.session = null;
   $('#panelView').src = 'about:blank';
   setState('未连接');
+  $('#homeTarget').textContent = '选择一种方式接入网络';
   updateConnectionInfo(null);
   show('viewSetup');
   syncForm();
 }
 
 function bind() {
-  // ---- titlebar ----
+  // ---- title bar ----
   $('#minBtn').addEventListener('click', () => api('window:minimize'));
   $('#closeBtn').addEventListener('click', () => api('window:close'));
   $('#pinBtn').addEventListener('click', async () => {
@@ -208,7 +257,9 @@ function bind() {
       ...(secret ? { secret } : {}),
     });
     note.className = 'form-note ' + (res.ok ? 'ok' : 'bad');
-    note.textContent = res.ok ? '✓ 控制器可达，可以连接' : '✕ 无法连接：' + (res.error || '请检查地址与密钥');
+    note.textContent = res.ok
+      ? '控制器可达，可以连接'
+      : '无法连接：' + (res.error || '请检查地址与密钥');
   });
 
   $('#pickConfigBtn').addEventListener('click', async () => {
@@ -233,7 +284,6 @@ function bind() {
   $('#backBtn').addEventListener('click', goBack);
   $('#reloadBtn').addEventListener('click', reload);
   $('#settingsBtn').addEventListener('click', () => openDrawer(true));
-  $('#widthBtn').addEventListener('click', toggleWidth);
 
   const view = $('#panelView');
   view.addEventListener('did-start-loading', beginLoading);
@@ -248,12 +298,15 @@ function bind() {
   $('#closeDrawer').addEventListener('click', () => openDrawer(false));
   $('#drawerMask').addEventListener('click', () => openDrawer(false));
   $('#disconnectBtn').addEventListener('click', goBack);
-  $$('#themeSeg button').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.theme, true)));
-  $$('#sizeSeg button').forEach((b) => b.addEventListener('click', async () => {
-    $$('#sizeSeg button').forEach((x) => x.classList.toggle('active', x === b));
-    state.wide = Number(b.dataset.w) >= 1100;
-    await api('window:size', { width: Number(b.dataset.w), height: Number(b.dataset.h) });
-  }));
+  $$('#themeSeg button').forEach((b) => b.addEventListener('click',
+    () => applyTheme(b.dataset.theme, true, { origin: b, animate: true })));
+  $('#themeToggle').addEventListener('click', (e) => {
+    const next = resolveTheme(state.settings.theme) === 'light' ? 'dark' : 'light';
+    applyTheme(next, true, { origin: e.currentTarget, animate: true });
+  });
+  systemLight.addEventListener('change', () => {
+    if (state.settings.theme === 'auto') applyTheme('auto');
+  });
   $('#onTopSwitch').addEventListener('change', async (e) => {
     await api('window:alwaysOnTop', e.target.checked);
     $('#pinBtn').classList.toggle('active', e.target.checked);
@@ -267,7 +320,9 @@ function bind() {
     await api('settings:set', { secret: value || null });
     $('#drawerSecret').value = '';
     const s = await api('settings:get');
-    $('#secretState').textContent = s.hasSecret ? '✓ 已加密保存到本机' : '已清除密钥';
+    $('#secretState').textContent = s.hasSecret
+      ? '已加密保存到本机'
+      : '已清除密钥';
   });
   $('#openConfigBtn').addEventListener('click', () => api('app:openPath', state.assets.configDir));
   $('#openDataBtn').addEventListener('click', () => api('app:openPath', state.assets.userData));
@@ -278,29 +333,23 @@ function bind() {
   });
 }
 
-async function toggleWidth() {
-  state.wide = !state.wide;
-  await api('window:size', state.wide ? { width: 1100, height: 760 } : { width: 424, height: 916 });
-  $('#widthBtn').title = state.wide ? '切回手机视图' : '切换为桌面视图';
-  $$('#sizeSeg button').forEach((b) => b.classList.toggle('active',
-    state.wide ? b.dataset.w === '1100' : b.dataset.w === '424'));
-}
-
 async function init() {
+  window.BIFROST_ICONS.paint();
   bind();
+  bindGlass();
   const s = await api('settings:get');
   state.settings = s;
   state.mode = s.mode || 'panel';
-  state.wide = s.window.width >= 1100;
-  applyTheme(s.theme || 'light');
+  applyTheme(s.theme || 'dark');
   $('#controllerInput').value = s.controller || '';
   $('#remoteInput').value = s.remoteUrl || '';
   $('#onTopSwitch').checked = Boolean(s.window.alwaysOnTop);
   $('#trayMinimizeSwitch').checked = s.trayMinimize !== false;
   $('#pinBtn').classList.toggle('active', Boolean(s.window.alwaysOnTop));
-  $('#secretState').textContent = s.hasSecret ? '✓ 已在本机保存密钥' : '未设置密钥';
+  $('#secretState').textContent = s.hasSecret
+    ? '已在本机保存密钥'
+    : '未设置密钥';
   if (s.coreConfig) $('#coreConfigLabel').textContent = s.coreConfig.split(/[\\/]/).pop();
-  $$('#sizeSeg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.w) === s.window.width));
   syncForm();
   updateConnectionInfo(null);
   await refreshAssets();

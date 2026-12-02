@@ -173,18 +173,56 @@ if (fs.existsSync(sourceIcon) && fs.existsSync(path.join(iconDir, 'bifrost.png')
   check('图标资源存在（npm run icon）', false);
 }
 
-// ---- static renderer checks: endless loading ring + roomy window ----
+// ---- static renderer checks: Surge-style native utility chrome ----
 const html = fs.readFileSync(path.join(root, 'src', 'renderer', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'src', 'renderer', 'styles.css'), 'utf8');
 const mainSrc = fs.readFileSync(path.join(root, 'src', 'main', 'main.js'), 'utf8');
-check('标题栏复用加载彩虹圆环（符文 B 已移除）',
-  /class="spinner spinner-brand"/.test(html) && !html.includes('brand-mark') && !html.includes('ᛒ'));
-check('圆环为无限循环动画（一直转）',
-  /animation:\s*spin\s+var\(--spin-speed,\s*1\.3s\)\s+linear\s+infinite/.test(css) &&
-  /\.spinner-brand\s*\{[^}]*--spin-speed:/s.test(css));
+const traySrc = fs.readFileSync(path.join(root, 'src', 'main', 'tray.js'), 'utf8');
+const iconsSrc = fs.readFileSync(path.join(root, 'src', 'renderer', 'icons.js'), 'utf8');
+const motionCss = fs.readFileSync(path.join(root, 'src', 'renderer', 'motion.css'), 'utf8');
+check('标题栏品牌彩虹环持续旋转（符文已移除）',
+  /class="rainbow-ring brand-ring"/.test(html) && !html.includes('ᛒ') &&
+  /@keyframes spin\s*\{[^}]*transform:\s*rotate\(360deg\)/s.test(css) &&
+  /\.rainbow-ring\s*\{[^}]*conic-gradient/s.test(css) &&
+  /animation:\s*spin\s+var\(--ring-speed\)/.test(css));
+check('顶部彩线 / 版本迷你环 / 加载环齐备',
+  /class="rainbow-edge"/.test(html) && /class="rainbow-ring mini-ring"/.test(html) &&
+  /class="spinner rainbow-ring"/.test(html) &&
+  /@keyframes marquee/.test(motionCss) && /@keyframes arcFlow/.test(motionCss) &&
+  /class="status-arc"/.test(html));
 check('窗口尺寸钳制到 420×700 以上',
   /const MIN_WIDTH = 420/.test(mainSrc) && /minWidth: MIN_WIDTH/.test(mainSrc) &&
   /Math\.max\(MIN_WIDTH, Number\(saved\.window\.width\)/.test(mainSrc));
+check('预设窗口尺寸入口已从托盘与界面移除',
+  !/SIZES|窗口尺寸/.test(traySrc) && !/data-w=|sizeSeg|widthBtn/.test(html));
+
+check('统一线性图标覆盖标题栏 / 模式卡片',
+  /BIFROST_ICONS/.test(iconsSrc) && /data-icon="core"/.test(html) &&
+  ['back', 'reload', 'settings', 'pin'].every((k) =>
+    new RegExp(`data-icon="${k}"`).test(html) && new RegExp(`${k}: '<path`).test(iconsSrc)));
+check('彩色 emoji 已从图标系统与界面移除',
+  !/const EMOJI = \{/.test(iconsSrc) &&
+  (html.match(/data-emoji="/g) || []).length === 0 &&
+  !/emojiWiggle|emojiPop/.test(motionCss) && /prefers-reduced-motion/.test(motionCss));
+check('置顶为线性图钉，深浅切换沿用日月交叉淡入',
+  /id="pinBtn"[^>]*><span data-icon="pin"/.test(html) &&
+  /:root\[data-theme="light"\] \.theme-icon \.theme-icon-sun/.test(css));
+const motionRules = motionCss.replace(/\/\*[\s\S]*?\*\//g, '');
+check('动效层克制：环境动效 + 三枚主图标动态，无 hover 重放',
+  /@keyframes fadeIn/.test(motionRules) && /@keyframes arcFlow/.test(motionRules) &&
+  /@keyframes iconFloat/.test(motionRules) && /@keyframes iconBreathe/.test(motionRules) &&
+  /@keyframes iconSway/.test(motionRules) && !/@keyframes iconSpin/.test(motionRules) &&
+  !/@keyframes (sheen|viewFlipIn)/.test(motionRules) &&
+  /href="motion\.css"/.test(html));
+check('图标动效走合成层，未堆积次要无限动画',
+  /\.mode-row \.row-icon \.ui-icon\s*\{[^}]*will-change:\s*transform/s.test(motionRules) &&
+  !/@keyframes iconNudge/.test(motionRules) && !/@keyframes iconRattle/.test(motionRules));
+check('玻璃高光单次绘制 + 悬停不改变元素尺寸',
+  /\.glass::after\s*\{[^}]*--glass-lit/s.test(css) &&
+  /pointerover/.test(fs.readFileSync(path.join(root, 'src', 'renderer', 'app.js'), 'utf8')) &&
+  !/\.mode-row:hover\s*\{[^}]*transform:/s.test(css) &&
+  !/\.tb-btn:hover\s*\{[^}]*transform:/s.test(css) &&
+  !/button:active:not\(:disabled\)\s*\{\s*transform:\s*scale/.test(css));
 
 controller.close();
 controller.closeAllConnections?.();

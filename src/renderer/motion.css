@@ -1,0 +1,84 @@
+/* BIFROST motion layer — ambient, native-feeling motion only.
+   Every animation here is continuous and independent of hover, so no hover
+   event can restart an animation, repaint a glass layer or shift layout.
+   Hover feedback stays colour-only. Reduced-motion disables everything.
+   Icon motion lives here too: transform/opacity only, so it never repaints
+   the glass surfaces behind it. */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes blockIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes marquee {
+  from { background-position: 0 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes arcFlow {
+  to { stroke-dashoffset: -510; }
+}
+
+/* 彩虹桥：细碎光点沿桥身流动 + 一道流动光带 */
+@keyframes bridgeFlow {
+  to { stroke-dashoffset: -409; }
+}
+@keyframes bridgeBeam {
+  to { stroke-dashoffset: -724; }
+}
+@keyframes dotHalo {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 16%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent); }
+}
+@keyframes iconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes iconSway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes iconBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.055); }
+}
+/* ---------- view / block entrance ---------- */
+.view.active { animation: fadeIn .22s var(--ease) both; }
+.view.active > .status-card,
+.view.active > .modes,
+.view.active > .home-bottom,
+.view.active > .page-head,
+.view.active > .seg,
+.view.active > .panel { animation: blockIn .38s var(--ease) both; }
+.view.active > .modes { animation-delay: .05s; }
+.view.active > .home-bottom { animation-delay: .1s; }
+
+/* ---------- signature ambient motion ---------- */
+.rainbow-edge { animation: marquee 12s linear infinite; }
+.status-arc .bridge-spark { animation: bridgeFlow 3.2s linear infinite; }
+.status-arc .bridge-beam { animation: bridgeBeam 5s linear infinite; }
+.dot.live, .status-led.live { color: var(--ok); animation: dotHalo 2.6s ease-in-out infinite; }
+
+/* ---------- icon motion (composited, never hover-triggered) ----------
+   Keep only the three primary mode icons animated — that is the signature
+   "dynamic icon" look. Each is promoted to its own compositor layer so the
+   glass cards behind them never repaint. Secondary breathing/nudge loops
+   were removed: too many simultaneous SVG animations caused jank on long
+   dev sessions. */
+.mode-row .row-icon .ui-icon { will-change: transform; }
+.mode-row:nth-child(1) .row-icon .ui-icon { animation: iconFloat 3.8s ease-in-out infinite; }
+.mode-row:nth-child(2) .row-icon .ui-icon { animation: iconBreathe 4.2s ease-in-out infinite; transform-origin: 50% 50%; }
+.mode-row:nth-child(3) .row-icon .ui-icon { animation: iconSway 4.6s ease-in-out infinite; }
+
+/* ---------- settings drawer entrance ---------- */
+.drawer.open .group { animation: blockIn .34s var(--ease) both; }
+.drawer.open .group:nth-child(2) { animation-delay: .04s; }
+.drawer.open .group:nth-child(3) { animation-delay: .08s; }
+.drawer.open .group:nth-child(4) { animation-delay: .12s; }
+.drawer.open .group:nth-child(5) { animation-delay: .16s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

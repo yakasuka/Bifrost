@@ -67,11 +67,17 @@ try {
 
   await sleep(1200);
   // Force the light theme for the preview without changing saved preferences.
-  await evaluate(`document.documentElement.dataset.theme = 'light';
-    document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('active', b.dataset.theme === 'light'));
-    window.bifrost.invoke('window:size', { width: 424, height: 916 });`);
-  await sleep(500);
+  await evaluate("document.querySelector('#themeSeg [data-theme=light]').click()");
+  await sleep(600);
   await shot('preview-home.png');
+
+  // The dark palette is the default of the native-style theme. Drive the real
+  // toggle so the sun/moon icon stays in sync with the palette.
+  await evaluate("document.querySelector('#themeSeg [data-theme=dark]').click()");
+  await sleep(600);
+  await shot('preview-home-dark.png');
+  await evaluate("document.querySelector('#themeSeg [data-theme=light]').click()");
+  await sleep(600);
 
   await evaluate("document.querySelector('#startBtn').click()");
   await sleep(350);
